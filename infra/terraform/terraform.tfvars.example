@@ -1,0 +1,11 @@
+subscription_id = "00000000-0000-0000-0000-000000000000"
+location = "eastus2"
+name_prefix = "northstar"
+environment = "dev"
+
+# Optional: principal/object ID of the Jenkins agent's user-assigned managed identity.
+pipeline_identity_object_id = ""
+
+# Cost-conscious learning defaults. Check SKU/region availability and quota.
+node_vm_size = "Standard_D2s_v5"
+system_node_count = 2
