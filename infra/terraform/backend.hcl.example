@@ -1,0 +1,9 @@
+# Copy to backend.hcl and fill in the storage account/container/key.
+# Create the storage account and container out-of-band before `terraform init`.
+# Restrict access to the state container; Terraform state contains infrastructure
+# metadata and should be treated as sensitive even when outputs are not secrets.
+resource_group_name  = "rg-terraform-state"
+storage_account_name = "replacewithstateaccount"
+container_name       = "tfstate"
+key                  = "northstar-shopping/dev.tfstate"
+use_azuread_auth     = true

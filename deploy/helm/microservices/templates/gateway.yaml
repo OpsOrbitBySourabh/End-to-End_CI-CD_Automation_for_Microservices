@@ -1,0 +1,60 @@
+{{- if .Values.gateway.enabled }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: microservices
+  labels:
+    {{- include "microservices.labels" . | nindent 4 }}
+spec:
+  gatewayClassName: {{ .Values.gateway.className }}
+  listeners:
+    - name: {{ .Values.gateway.listenerName }}
+      hostname: {{ .Values.gateway.hostname | quote }}
+      port: {{ if .Values.gateway.tls.enabled }}443{{ else }}{{ .Values.gateway.port }}{{ end }}
+      protocol: {{ if .Values.gateway.tls.enabled }}HTTPS{{ else }}HTTP{{ end }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+      {{- if .Values.gateway.tls.enabled }}
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: {{ required "gateway.tls.secretName is required when TLS is enabled" .Values.gateway.tls.secretName }}
+      {{- end }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: microservices
+  labels:
+    {{- include "microservices.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: microservices
+      sectionName: {{ .Values.gateway.listenerName }}
+  hostnames:
+    - {{ .Values.gateway.hostname | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/catalog
+      backendRefs:
+        - name: catalog-api
+          port: 8000
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/orders
+      backendRefs:
+        - name: orders-api
+          port: 8000
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: frontend
+          port: 80
+{{- end }}

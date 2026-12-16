@@ -1,0 +1,75 @@
+variable "subscription_id" {
+  description = "Azure subscription ID. Set with ARM_SUBSCRIPTION_ID or terraform.tfvars."
+  type        = string
+}
+
+variable "location" {
+  description = "Azure region for this environment. Check regional SKU and feature availability first."
+  type        = string
+  default     = "eastus"
+}
+
+variable "name_prefix" {
+  description = "Short lowercase prefix used in resource names."
+  type        = string
+  default     = "aksdemo"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9]{2,8}$", var.name_prefix))
+    error_message = "name_prefix must be 3-9 lowercase letters or digits and start with a letter."
+  }
+}
+
+variable "environment" {
+  description = "Deployment environment name."
+  type        = string
+  default     = "dev"
+
+  validation {
+    condition     = can(regex("^[a-z0-9]{2,5}$", var.environment))
+    error_message = "environment must be 2-5 lowercase letters or digits."
+  }
+}
+
+variable "kubernetes_version" {
+  description = "Optional AKS Kubernetes version. Null selects the current supported default in the region."
+  type        = string
+  default     = null
+}
+
+variable "node_vm_size" {
+  description = "VM size for the system node pool; confirm quota and availability in the selected region."
+  type        = string
+  default     = "Standard_B2ms"
+}
+
+variable "system_node_count" {
+  description = "Initial system node count. Production should use at least 3 across availability zones when available."
+  type        = number
+  default     = 2
+}
+
+variable "system_node_min_count" {
+  type    = number
+  default = 2
+}
+
+variable "system_node_max_count" {
+  type    = number
+  default = 4
+}
+
+variable "pipeline_identity_object_id" {
+  description = "Optional Entra principal/object ID for the CI agent to grant scoped cluster and ACR roles."
+  type        = string
+  default     = ""
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to Azure resources."
+  default = {
+    managed-by = "terraform"
+    workload   = "northstar-shopping-demo"
+  }
+}

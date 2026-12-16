@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
+  <title id="title">Northstar five-service target architecture on Azure Kubernetes Service</title>
+  <desc id="desc">Azure Repos or GitHub triggers Azure Pipelines. A private managed-identity agent builds and pushes application images to private ACR and deploys to private AKS. The application has a storefront and five backend APIs: catalog, orders, customers, inventory, and notifications. Customers, inventory, and notifications are internal ClusterIP services. Workloads use Key Vault and managed Prometheus; Grafana provides dashboards.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#55715b"/></marker>
+    <style>
+      text{font-family:Segoe UI,Arial,sans-serif;fill:#243128}.title{font-size:29px;font-weight:700}.subtitle{font-size:15px;fill:#647166}.box{fill:#fff;stroke:#bdc9be;stroke-width:2;rx:14}.azure{fill:#eef5fa;stroke:#70a7c9}.green{fill:#edf4ec;stroke:#7e9a7d}.gold{fill:#fbf5e6;stroke:#d0b568}.head{font-size:17px;font-weight:700}.copy{font-size:13px}.small{font-size:11px;fill:#69766a}.arrow{fill:none;stroke:#55715b;stroke-width:2.5;marker-end:url(#arrow)}.dashed{stroke-dasharray:7 6}
+    </style>
+  </defs>
+  <rect width="1440" height="900" fill="#f7f8f4"/>
+  <text x="55" y="56" class="title">Northstar · Five-service target on Azure</text>
+  <text x="55" y="84" class="subtitle">Azure Repos / GitHub · Azure Pipelines · private AKS and ACR · workload identity</text>
+
+  <rect x="55" y="128" width="230" height="128" class="box azure"/>
+  <text x="78" y="165" class="head">Git + Azure Pipelines</text><text x="78" y="192" class="copy">Pipeline · commit SHA images</text><text x="78" y="216" class="small">Private agent · managed identity</text>
+  <rect x="355" y="128" width="230" height="128" class="box azure"/>
+  <text x="378" y="165" class="head">Private Azure Container Registry</text><text x="378" y="192" class="copy">6 app images · immutable commit tags</text><text x="378" y="216" class="small">Admin disabled · AcrPull via kubelet MI</text>
+  <path d="M285 192 H350" class="arrow"/><path d="M585 192 H735 V282" class="arrow"/>
+
+  <rect x="700" y="128" width="685" height="600" fill="#f0f5ee" stroke="#6c906f" stroke-width="2" rx="22"/>
+  <text x="730" y="166" class="head">Azure Virtual Network · private AKS cluster</text>
+  <text x="730" y="190" class="small">System node pool · Cilium network policy · Entra RBAC · OIDC/workload identity</text>
+  <rect x="745" y="235" width="595" height="265" fill="#fff" stroke="#aebcad" stroke-width="1.5" rx="18"/>
+  <text x="770" y="270" class="head">AKS · namespace: shopping</text>
+  <rect x="775" y="300" width="160" height="132" class="box azure"/>
+  <text x="795" y="333" class="head">Storefront</text><text x="795" y="359" class="copy">Nginx · static UI</text><text x="795" y="383" class="small">ClusterIP service</text><text x="795" y="406" class="small">CSP · non-root · read-only FS</text>
+  <rect x="970" y="300" width="160" height="132" class="box green"/>
+  <text x="989" y="333" class="head">Catalog API</text><text x="989" y="359" class="copy">FastAPI · SQLAlchemy</text><text x="989" y="383" class="small">Products · catalog</text><text x="989" y="406" class="small">HPA · probes · non-root</text>
+  <rect x="1165" y="300" width="150" height="132" class="box green"/>
+  <text x="1183" y="333" class="head">Orders API</text><text x="1183" y="359" class="copy">FastAPI · SQLAlchemy</text><text x="1183" y="383" class="small">Checkout · order records</text><text x="1183" y="406" class="small">HPA · probes · non-root</text>
+  <path d="M935 366 H965" class="arrow"/><path d="M1130 366 H1160" class="arrow"/>
+  <rect x="775" y="440" width="160" height="52" class="box green"/>
+  <text x="790" y="462" class="head">Customers API</text><text x="790" y="481" class="small">Profiles · internal</text>
+  <rect x="970" y="440" width="160" height="52" class="box green"/>
+  <text x="985" y="462" class="head">Inventory API</text><text x="985" y="481" class="small">Reservations · internal</text>
+  <rect x="1165" y="440" width="150" height="52" class="box green"/>
+  <text x="1180" y="462" class="head">Notifications</text><text x="1180" y="481" class="small">Requests · internal</text>
+  <text x="770" y="520" class="small">AKS-managed Gateway API + TLS is disabled by default; configure DNS and certificates first.</text>
+  <rect x="770" y="540" width="265" height="135" class="box gold"/>
+  <text x="793" y="575" class="head">Azure Key Vault</text><text x="793" y="601" class="copy">postgres-app-password</text><text x="793" y="625" class="small">Workload identity federation</text><text x="793" y="648" class="small">CSI-mounted read-only file</text>
+  <rect x="1070" y="540" width="245" height="135" class="box azure"/>
+  <text x="1093" y="575" class="head">Monitoring</text><text x="1093" y="601" class="copy">Azure Monitor · logs</text><text x="1093" y="625" class="small">Managed Prometheus workspace</text><text x="1093" y="648" class="small">Grafana · dashboards / alerts</text>
+  <path d="M900 540 V515 H1050 V440" class="arrow dashed"/><path d="M1205 500 V535" class="arrow dashed"/>
+
+  <rect x="55" y="352" width="230" height="130" class="box"/>
+  <text x="80" y="391" class="head">Customers</text><text x="80" y="418" class="copy">Browser / mobile client</text><text x="80" y="443" class="small">HTTPS through configured gateway</text>
+  <path d="M285 416 H650 V365 H770" class="arrow"/>
+
+  <rect x="55" y="575" width="530" height="170" class="box azure"/>
+  <text x="80" y="612" class="head">Azure Database for PostgreSQL Flexible Server</text><text x="80" y="641" class="copy">VNet-injected delegated subnet · private DNS · public access disabled</text><text x="80" y="669" class="copy">Database: shop · separate shopapp runtime role</text><text x="80" y="700" class="small">Terraform-generated admin and app passwords held in Key Vault/state; secure remote state required.</text>
+  <path d="M850 432 V520 H590 V640" class="arrow"/><path d="M1240 432 V520 H590" class="arrow"/>
+  <text x="630" y="785" class="small">Architecture is provisioned by Terraform modules; application workloads are released with Helm.</text>
+  <text x="55" y="855" class="small">Learning blueprint · five APIs deployed; production hardening and business integrations remain.</text>
+</svg>

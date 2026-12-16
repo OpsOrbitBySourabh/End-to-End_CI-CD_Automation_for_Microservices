@@ -1,0 +1,17 @@
+output "resource_group_name" { value = azurerm_resource_group.this.name }
+output "aks_name" { value = module.aks.name }
+output "aks_private_fqdn" { value = module.aks.private_fqdn }
+output "acr_name" { value = module.registry.name }
+output "acr_login_server" { value = module.registry.login_server }
+output "acr_private_endpoint_ip" { value = module.registry.private_endpoint_ip }
+output "key_vault_name" { value = module.key_vault.name }
+output "key_vault_id" { value = module.key_vault.id }
+output "shopping_workload_identity_client_id" { value = azurerm_user_assigned_identity.shopping.client_id }
+output "postgres_fqdn" { value = module.postgres.fqdn }
+output "postgres_database_name" { value = module.postgres.database_name }
+output "postgres_admin_password_secret_name" { value = module.postgres.admin_password_secret_name }
+output "postgres_app_password_secret_name" { value = module.postgres.app_password_secret_name }
+output "postgres_admin_login" { value = local.postgres_admin_login }
+output "log_analytics_workspace_id" { value = module.monitoring.log_analytics_workspace_id }
+output "azure_monitor_workspace_id" { value = module.monitoring.azure_monitor_workspace_id }
+output "vnet_id" { value = module.network.virtual_network_id }

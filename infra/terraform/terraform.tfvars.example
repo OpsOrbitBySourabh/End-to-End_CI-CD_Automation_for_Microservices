@@ -1,0 +1,11 @@
+subscription_id = "00000000-0000-0000-0000-000000000000"
+location = "eastus"
+name_prefix = "northstar"
+environment = "dev"
+
+# Optional: Entra principal/object ID of the Azure Pipelines deployment identity.
+pipeline_identity_object_id = ""
+
+# Cost-conscious learning defaults. Check SKU/region availability and quota.
+node_vm_size = "Standard_B2ms"
+system_node_count = 2
