@@ -10,6 +10,10 @@ variable "node_vm_size" { type = string }
 variable "system_node_count" { type = number }
 variable "system_node_min_count" { type = number }
 variable "system_node_max_count" { type = number }
+variable "api_server_authorized_ip_ranges" {
+  type    = list(string)
+  default = []
+}
 variable "tags" { type = map(string) }
 data "azurerm_client_config" "current" {}
 
@@ -35,23 +39,30 @@ resource "azurerm_role_assignment" "acr_pull" {
   role_definition_name = "AcrPull"
   principal_id         = azurerm_user_assigned_identity.kubelet.principal_id
 }
+resource "azurerm_role_assignment" "kubelet_identity_operator" {
+  scope                = azurerm_user_assigned_identity.kubelet.id
+  role_definition_name = "Managed Identity Operator"
+  principal_id         = azurerm_user_assigned_identity.control_plane.principal_id
+}
 
 resource "azurerm_kubernetes_cluster" "this" {
-  name                                = var.name
-  location                            = var.location
-  resource_group_name                 = var.resource_group_name
-  dns_prefix                          = var.dns_prefix
-  kubernetes_version                  = var.kubernetes_version
-  sku_tier                            = "Standard"
-  private_cluster_enabled             = true
-  private_cluster_public_fqdn_enabled = false
-  local_account_disabled              = true
-  role_based_access_control_enabled   = true
-  oidc_issuer_enabled                 = true
-  workload_identity_enabled           = true
-  automatic_upgrade_channel           = "patch"
-  node_os_upgrade_channel             = "NodeImage"
-  azure_policy_enabled                = true
+  name                    = var.name
+  location                = var.location
+  resource_group_name     = var.resource_group_name
+  dns_prefix              = var.dns_prefix
+  kubernetes_version      = var.kubernetes_version
+  sku_tier                = "Standard"
+  private_cluster_enabled = false
+  api_server_access_profile {
+    authorized_ip_ranges = var.api_server_authorized_ip_ranges
+  }
+  local_account_disabled            = true
+  role_based_access_control_enabled = true
+  oidc_issuer_enabled               = true
+  workload_identity_enabled         = true
+  automatic_upgrade_channel         = "patch"
+  node_os_upgrade_channel           = "NodeImage"
+  azure_policy_enabled              = true
   default_node_pool {
     name                        = "system"
     vm_size                     = var.node_vm_size
@@ -97,8 +108,12 @@ resource "azurerm_kubernetes_cluster" "this" {
     secret_rotation_enabled  = true
     secret_rotation_interval = "2m"
   }
-  tags       = var.tags
-  depends_on = [azurerm_role_assignment.network, azurerm_role_assignment.acr_pull]
+  tags = var.tags
+  depends_on = [
+    azurerm_role_assignment.network,
+    azurerm_role_assignment.acr_pull,
+    azurerm_role_assignment.kubelet_identity_operator
+  ]
 }
 
 output "id" { value = azurerm_kubernetes_cluster.this.id }

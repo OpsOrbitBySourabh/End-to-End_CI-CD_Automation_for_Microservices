@@ -62,24 +62,26 @@ module "key_vault" {
   tenant_id                  = data.azurerm_client_config.current.tenant_id
   private_endpoint_subnet_id = module.network.private_endpoint_subnet_id
   virtual_network_id         = module.network.virtual_network_id
+  deployment_public_ip       = var.deployment_public_ip
   tags                       = var.tags
 }
 
 module "aks" {
-  source                     = "./modules/aks"
-  name                       = local.cluster_name
-  dns_prefix                 = "${var.name_prefix}-${var.environment}"
-  location                   = var.location
-  resource_group_name        = azurerm_resource_group.this.name
-  subnet_id                  = module.network.aks_subnet_id
-  acr_id                     = module.registry.id
-  log_analytics_workspace_id = module.monitoring.log_analytics_workspace_id
-  kubernetes_version         = var.kubernetes_version
-  node_vm_size               = var.node_vm_size
-  system_node_count          = var.system_node_count
-  system_node_min_count      = var.system_node_min_count
-  system_node_max_count      = var.system_node_max_count
-  tags                       = var.tags
+  source                          = "./modules/aks"
+  name                            = local.cluster_name
+  dns_prefix                      = "${var.name_prefix}-${var.environment}"
+  location                        = var.location
+  resource_group_name             = azurerm_resource_group.this.name
+  subnet_id                       = module.network.aks_subnet_id
+  acr_id                          = module.registry.id
+  log_analytics_workspace_id      = module.monitoring.log_analytics_workspace_id
+  kubernetes_version              = var.kubernetes_version
+  node_vm_size                    = var.node_vm_size
+  system_node_count               = var.system_node_count
+  system_node_min_count           = var.system_node_min_count
+  system_node_max_count           = var.system_node_max_count
+  api_server_authorized_ip_ranges = var.deployment_public_ip != "" ? ["${var.deployment_public_ip}/32"] : []
+  tags                            = var.tags
 }
 
 module "postgres" {
@@ -91,7 +93,10 @@ module "postgres" {
   virtual_network_id  = module.network.virtual_network_id
   key_vault_id        = module.key_vault.id
   administrator_login = local.postgres_admin_login
+  postgresql_version  = var.postgresql_version
   tags                = var.tags
+
+  depends_on = [module.key_vault]
 }
 
 resource "azurerm_user_assigned_identity" "shopping" {
@@ -108,13 +113,12 @@ resource "azurerm_role_assignment" "shopping_key_vault_secrets" {
 }
 
 resource "azurerm_federated_identity_credential" "shopping" {
-  for_each            = toset(local.app_subjects)
-  name                = "fic-${replace(each.value, ":", "-")}"
-  resource_group_name = azurerm_resource_group.this.name
-  parent_id           = azurerm_user_assigned_identity.shopping.id
-  issuer              = module.aks.oidc_issuer_url
-  subject             = each.value
-  audience            = ["api://AzureADTokenExchange"]
+  for_each                  = toset(local.app_subjects)
+  name                      = "fic-${replace(each.value, ":", "-")}"
+  user_assigned_identity_id = azurerm_user_assigned_identity.shopping.id
+  issuer                    = module.aks.oidc_issuer_url
+  subject                   = each.value
+  audience                  = ["api://AzureADTokenExchange"]
 }
 
 resource "azurerm_role_assignment" "pipeline_cluster_user" {

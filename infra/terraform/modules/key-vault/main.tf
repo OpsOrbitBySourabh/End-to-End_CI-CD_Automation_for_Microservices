@@ -4,7 +4,20 @@ variable "resource_group_name" { type = string }
 variable "tenant_id" { type = string }
 variable "private_endpoint_subnet_id" { type = string }
 variable "virtual_network_id" { type = string }
+variable "deployment_public_ip" {
+  type        = string
+  default     = ""
+  description = "Public IPv4 address or CIDR allowed to access Key Vault during deployment."
+}
 variable "tags" { type = map(string) }
+
+data "azurerm_client_config" "current" {}
+
+resource "azurerm_role_assignment" "terraform_secrets_officer" {
+  scope                = azurerm_key_vault.this.id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_id         = data.azurerm_client_config.current.object_id
+}
 
 resource "azurerm_key_vault" "this" {
   name                          = var.name
@@ -15,8 +28,14 @@ resource "azurerm_key_vault" "this" {
   rbac_authorization_enabled    = true
   soft_delete_retention_days    = 90
   purge_protection_enabled      = true
-  public_network_access_enabled = false
+  public_network_access_enabled = var.deployment_public_ip != ""
   tags                          = var.tags
+
+  network_acls {
+    bypass         = "AzureServices"
+    default_action = "Deny"
+    ip_rules       = var.deployment_public_ip == "" ? [] : [var.deployment_public_ip]
+  }
 }
 
 resource "azurerm_private_dns_zone" "this" {

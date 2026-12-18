@@ -5,6 +5,7 @@ variable "subnet_id" { type = string }
 variable "virtual_network_id" { type = string }
 variable "key_vault_id" { type = string }
 variable "administrator_login" { type = string }
+variable "postgresql_version" { type = string }
 variable "tags" { type = map(string) }
 
 resource "random_password" "admin" {
@@ -32,12 +33,13 @@ resource "azurerm_postgresql_flexible_server" "this" {
   name                          = var.name
   location                      = var.location
   resource_group_name           = var.resource_group_name
-  version                       = "16"
+  version                       = var.postgresql_version
   delegated_subnet_id           = var.subnet_id
   private_dns_zone_id           = azurerm_private_dns_zone.this.id
   public_network_access_enabled = false
   administrator_login           = var.administrator_login
   administrator_password        = random_password.admin.result
+  zone                          = "2"
   sku_name                      = "B_Standard_B1ms"
   storage_mb                    = 32768
   backup_retention_days         = 7
@@ -66,3 +68,4 @@ output "fqdn" { value = azurerm_postgresql_flexible_server.this.fqdn }
 output "database_name" { value = azurerm_postgresql_flexible_server_database.this.name }
 output "admin_password_secret_name" { value = azurerm_key_vault_secret.admin_password.name }
 output "app_password_secret_name" { value = azurerm_key_vault_secret.app_password.name }
+

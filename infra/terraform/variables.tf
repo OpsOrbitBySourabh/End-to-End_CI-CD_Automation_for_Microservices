@@ -6,7 +6,12 @@ variable "subscription_id" {
 variable "location" {
   description = "Azure region for this environment. Check regional SKU and feature availability first."
   type        = string
-  default     = "eastus"
+  default     = "eastus2"
+
+  validation {
+    condition     = var.location == "eastus2"
+    error_message = "This lab configuration currently requires eastus2, where the verified PostgreSQL and AKS SKUs are available."
+  }
 }
 
 variable "name_prefix" {
@@ -31,6 +36,17 @@ variable "environment" {
   }
 }
 
+variable "postgresql_version" {
+  description = "PostgreSQL major version supported by the selected region."
+  type        = string
+  default     = "16"
+
+  validation {
+    condition     = contains(["11", "12", "13", "14", "15", "16", "17", "18", "19"], var.postgresql_version)
+    error_message = "postgresql_version must be one of the PostgreSQL versions offered by eastus2: 11 through 19."
+  }
+}
+
 variable "kubernetes_version" {
   description = "Optional AKS Kubernetes version. Null selects the current supported default in the region."
   type        = string
@@ -40,7 +56,12 @@ variable "kubernetes_version" {
 variable "node_vm_size" {
   description = "VM size for the system node pool; confirm quota and availability in the selected region."
   type        = string
-  default     = "Standard_B2ms"
+  default     = "Standard_B2ls_v2"
+
+  validation {
+    condition     = var.node_vm_size == "Standard_B2ls_v2"
+    error_message = "This lab configuration requires Standard_B2ls_v2."
+  }
 }
 
 variable "system_node_count" {
@@ -56,11 +77,17 @@ variable "system_node_min_count" {
 
 variable "system_node_max_count" {
   type    = number
-  default = 4
+  default = 2
 }
 
 variable "pipeline_identity_object_id" {
   description = "Optional Entra principal/object ID for the CI agent to grant scoped cluster and ACR roles."
+  type        = string
+  default     = ""
+}
+
+variable "deployment_public_ip" {
+  description = "Optional public IPv4 address or CIDR permitted to access Key Vault during Terraform deployment. Leave empty for private-endpoint-only access."
   type        = string
   default     = ""
 }
