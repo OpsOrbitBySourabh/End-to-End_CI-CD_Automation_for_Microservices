@@ -51,7 +51,7 @@ resource "azurerm_kubernetes_cluster" "this" {
   resource_group_name     = var.resource_group_name
   dns_prefix              = var.dns_prefix
   kubernetes_version      = var.kubernetes_version
-  sku_tier                = "Standard"
+  sku_tier                = "Free"
   private_cluster_enabled = false
   api_server_access_profile {
     authorized_ip_ranges = var.api_server_authorized_ip_ranges
