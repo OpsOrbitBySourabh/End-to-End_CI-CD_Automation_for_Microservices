@@ -126,6 +126,7 @@ resource "azurerm_role_assignment" "pipeline_cluster_user" {
   scope                = module.aks.id
   role_definition_name = "Azure Kubernetes Service Cluster User Role"
   principal_id         = var.pipeline_identity_object_id
+  principal_type       = "ServicePrincipal"
 }
 
 resource "azurerm_role_assignment" "pipeline_aks_writer" {
@@ -133,6 +134,7 @@ resource "azurerm_role_assignment" "pipeline_aks_writer" {
   scope                = module.aks.id
   role_definition_name = "Azure Kubernetes Service RBAC Writer"
   principal_id         = var.pipeline_identity_object_id
+  principal_type       = "ServicePrincipal"
 }
 
 resource "azurerm_role_assignment" "pipeline_acr_push" {
@@ -140,4 +142,5 @@ resource "azurerm_role_assignment" "pipeline_acr_push" {
   scope                = module.registry.id
   role_definition_name = "AcrPush"
   principal_id         = var.pipeline_identity_object_id
+  principal_type       = "ServicePrincipal"
 }
