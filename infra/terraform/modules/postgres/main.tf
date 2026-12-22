@@ -40,7 +40,7 @@ resource "azurerm_postgresql_flexible_server" "this" {
   administrator_login           = var.administrator_login
   administrator_password        = random_password.admin.result
   zone                          = "2"
-  sku_name                      = "B_Standard_B1ms"
+  sku_name                      = "B_Standard_B2s"
   storage_mb                    = 32768
   backup_retention_days         = 7
   auto_grow_enabled             = true
