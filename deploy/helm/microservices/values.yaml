@@ -1,9 +1,9 @@
 images:
-  repository: replaceWithUniqueAcrName.azurecr.io/northstar
+  repository: northstardevtjwqf.azurecr.io/northstar
   tag: local
   pullPolicy: IfNotPresent
 database:
-  host: replace-with-postgres-fqdn
+  host: pg-northstar-dev-tjwqf.postgres.database.azure.com
   port: 5432
   name: shop
   username: shopapp
@@ -11,9 +11,9 @@ database:
   sslmode: verify-full
 keyVault:
   enabled: true
-  name: replace-with-key-vault-name
-  tenantId: replace-with-tenant-id
-  workloadIdentityClientId: replace-with-managed-identity-client-id
+  name: kv-northstar-dev-tjwqf
+  tenantId: 3a83a75d-228f-4f0c-ba91-5b1d0f1c4ad8
+  workloadIdentityClientId: 8557ef15-4a0c-4a4a-a0a1-ac51c75a6e07
 frontend:
   replicas: 2
   resources:
