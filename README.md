@@ -248,7 +248,7 @@ Grant the Terraform identity the **Storage Blob Data Contributor** role at the n
 Open PowerShell in the Terraform folder:
 
 ```powershell
-Set-Location 'C:\Users\hp\Documents\Project\azure-devops-aks-microservices-cicd-lab\infra\terraform'
+Set-Location 'C:\Users\hp\Documents\Project\microservices-aks-cicd\infra\terraform'
 Copy-Item '.\terraform.tfvars.example' '.\terraform.tfvars'
 Copy-Item '.\backend.hcl.example' '.\backend.hcl'
 notepad '.\terraform.tfvars'
@@ -291,31 +291,40 @@ az account show --query tenantId --output tsv
 
 ## 7. Create the PostgreSQL application login and prepare AKS
 
-The application uses a restricted `shopapp` PostgreSQL login, not the database administrator. Run the one-time setup from a VNet-connected PowerShell host. First grant your operator the `Key Vault Secrets User` role for the `postgres-admin-password` and `postgres-app-password` secrets, at their secret scopes. Role changes can take several minutes to propagate. Retrieve the Key Vault ID if needed:
+The application uses a restricted `shopapp` PostgreSQL login, not the database administrator. Think of this as giving the app its own small key instead of handing it the master key. Run the one-time setup from a PowerShell host that can reach the private VNet and PostgreSQL server. The operator also needs permission to read the two database passwords from Key Vault. Role changes can take several minutes to propagate.
+
+Run these commands from this project folder. Replace the object ID placeholder with your own Entra user object ID:
 
 ```powershell
-Set-Location 'C:\Users\hp\Documents\Project\azure-devops-aks-microservices-cicd-lab\infra\terraform'
-$vaultId = terraform output -raw key_vault_id
+Set-Location 'C:\Users\hp\Documents\Project\microservices-aks-cicd'
+$vaultId = terraform -chdir=infra/terraform output -raw key_vault_id
 $operatorObjectId = '<your-Entra-user-object-id>'
 az role assignment create --role 'Key Vault Secrets User' --assignee-object-id $operatorObjectId --scope "$vaultId/secrets/postgres-admin-password"
 az role assignment create --role 'Key Vault Secrets User' --assignee-object-id $operatorObjectId --scope "$vaultId/secrets/postgres-app-password"
 ```
 
-Run the bootstrap helper from the project root. It reads the administrator password from Key Vault, runs the SQL bootstrap, and removes the password from the process environment:
+Check that `psql` and Azure CLI are available. If PostgreSQL 18 is installed in its default Windows folder but `psql` is not recognized, add that folder to this PowerShell window's `PATH`:
 
 ```powershell
-Set-Location 'C:\Users\hp\Documents\Project\azure-devops-aks-microservices-cicd-lab\infra\terraform'
-$postgresAdmin = terraform output -raw postgres_admin_login
-$postgresFqdn = terraform output -raw postgres_fqdn
-$keyVaultName = terraform output -raw key_vault_name
-Set-Location '..\..'
+ $env:Path = "C:\Program Files\PostgreSQL\18\bin;$env:Path"
+psql --version
+az account show --query name --output tsv
+```
+
+Now run the project helper. It quietly reads both passwords from Key Vault, sets the `shopapp` database password to match the saved app password, and grants the app the permissions it needs. You do not type or display either password:
+
+```powershell
+Set-Location 'C:\Users\hp\Documents\Project\microservices-aks-cicd'
+$postgresAdmin = terraform -chdir=infra/terraform output -raw postgres_admin_login
+$postgresFqdn = terraform -chdir=infra/terraform output -raw postgres_fqdn
+$keyVaultName = terraform -chdir=infra/terraform output -raw key_vault_name
 .\scripts\bootstrap-postgres-role.ps1 `
   -KeyVaultName $keyVaultName `
   -PostgresFqdn $postgresFqdn `
   -PostgresAdminUser $postgresAdmin
 ```
 
-The script prompts for the application password without echoing it. Enter the same password saved in Key Vault as `postgres-app-password`. Do not print, commit, or pass this password to Helm or Azure Pipeline variables. Remove temporary operator secret access when the bootstrap is complete, as appropriate for your access policy.
+Never print, commit, or pass either password to Helm or Azure Pipeline variables. Remove temporary operator secret access when the bootstrap is complete, as appropriate for your access policy.
 
 Connect to the private cluster and create the restricted `shopping` namespace:
 
@@ -331,6 +340,46 @@ kubectl get namespace shopping --show-labels
 ```
 
 The Terraform config enables AKS OIDC/workload identity and the Key Vault CSI driver. It grants the workload identity access to the application password and creates federated credentials for the chart's `shopping` service accounts. Do not work around private connectivity or permission problems by enabling public access.
+
+### A simple explanation of the PostgreSQL pod issue
+
+The API is like a visitor trying to enter the database:
+
+- The CA certificate is the database's trusted ID card. The API checks it before connecting. The Helm chart now includes Azure's trusted CA certificates and gives each API pod a read-only copy. Keep `verify-full` enabled so the API checks both the certificate and the database name.
+- The Key Vault app password is the visitor's password. The `shopapp` login inside PostgreSQL must have the same password. If they do not match, PostgreSQL refuses the login.
+- When either check fails, the API exits before it can listen on port 8000. Kubernetes then reports `CrashLoopBackOff` and the startup probe sees “connection refused.” That message is a symptom; the container log gives the actual reason.
+
+Use these commands from the project folder to check the pods and read the catalog API log. If an API is restarting, `--previous` asks Kubernetes for the log from its last failed run:
+
+```powershell
+Set-Location 'C:\Users\hp\Documents\Project\microservices-aks-cicd'
+kubectl get pods -n shopping
+kubectl logs -n shopping deployment/catalog-api --previous --tail=50
+kubectl get events -n shopping --sort-by=.lastTimestamp | Select-Object -Last 15
+```
+
+If the log says the root certificate file is missing or certificate verification failed, deploy the chart's CA bundle. This command uses the existing image and database settings saved in the Helm release:
+
+```powershell
+helm upgrade northstar '.\deploy\helm\microservices' `
+  --namespace shopping `
+  --reuse-values `
+  --set-string database.sslrootcert='/etc/postgres-ca/azure-postgres-ca.pem' `
+  --wait `
+  --timeout 5m
+```
+
+If the log says `password authentication failed for user "shopapp"`, run the bootstrap helper above from a host connected to the private VNet. It sets the database login to the app password already in Key Vault. Do not fix this by putting a password in `values.yaml` or a Kubernetes manifest.
+
+After fixing the certificate or password, restart the APIs and check that all their pods are ready:
+
+```powershell
+kubectl rollout restart deployment/catalog-api deployment/customers-api deployment/inventory-api deployment/notifications-api deployment/orders-api -n shopping
+kubectl wait --for=condition=Available deployment --all -n shopping --timeout=5m
+kubectl get deployments -n shopping
+```
+
+For each deployment, `READY` should show `2/2`. If it does not, check the container logs and events again rather than increasing the timeout immediately.
 
 ## 8. Configure Azure DevOps
 
@@ -482,7 +531,7 @@ Use logs and events to diagnose before changing resources. Never paste passwords
 Destroy only resources dedicated to this lab. Keep the Terraform state backend until the destroy completes and the resources are confirmed gone. Review the destroy plan before applying:
 
 ```powershell
-Set-Location 'C:\Users\hp\Documents\Project\azure-devops-aks-microservices-cicd-lab\infra\terraform'
+Set-Location 'C:\Users\hp\Documents\Project\microservices-aks-cicd\infra\terraform'
 terraform plan -destroy -out=tf-destroy.tfplan
 terraform show tf-destroy.tfplan
 terraform apply tf-destroy.tfplan
