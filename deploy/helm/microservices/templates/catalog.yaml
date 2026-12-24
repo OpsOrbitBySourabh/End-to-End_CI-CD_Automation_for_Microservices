@@ -59,6 +59,7 @@ spec:
             - { name: PGDATABASE, value: {{ .Values.database.name | quote }} }
             - { name: PGUSER, value: {{ .Values.database.username | quote }} }
             - { name: PGSSLMODE, value: {{ .Values.database.sslmode | quote }} }
+            - { name: PGSSLROOTCERT, value: {{ .Values.database.sslrootcert | quote }} }
             - { name: PGPASSWORD_FILE, value: /mnt/secrets-store/postgres-password }
           startupProbe:
             httpGet: { path: /readyz, port: http }
@@ -75,8 +76,12 @@ spec:
             runAsUser: 10001
             runAsGroup: 10001
           volumeMounts:
+            - { name: postgres-ca, mountPath: /etc/postgres-ca, readOnly: true }
             - { name: secrets-store, mountPath: /mnt/secrets-store, readOnly: true }
       volumes:
+        - name: postgres-ca
+          configMap:
+            name: {{ .Release.Name }}-postgres-ca
         - name: secrets-store
           csi:
             driver: secrets-store.csi.k8s.io

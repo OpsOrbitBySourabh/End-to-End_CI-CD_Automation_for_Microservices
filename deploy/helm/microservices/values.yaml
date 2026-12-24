@@ -9,6 +9,7 @@ database:
   username: shopapp
   passwordSecret: postgres-app-password
   sslmode: verify-full
+  sslrootcert: /etc/postgres-ca/azure-postgres-ca.pem
 keyVault:
   enabled: true
   name: replace-with-key-vault-name
